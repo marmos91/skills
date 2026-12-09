@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GitError, NotOnHead, Q, RoundCap, approve, gitReaders, decide, decline, findings, fixed, recordedPoints, summary, summaryText } from "../lib/respond.mjs";
+import { GitError, NotOnHead, Q, RoundCap, approve, gitReaders, decide, decline, findings, fixed, recordedPoints, summary, summaryText, threadText } from "../lib/respond.mjs";
 import { loadConfig } from "../lib/config.mjs";
 import { prState, savePrState, stateRoot } from "../lib/state.mjs";
 import { learn } from "../lib/learnings.mjs";
@@ -350,4 +350,11 @@ test("decline: a private name passes in a repo listed in private-repos.txt, and 
   assert.equal((await decline({ repo: REPO, n: N, threadId: "T1", reason, gh: fakeGh([th("T1", [bot(1, "x")])]) })).action, "replied");
   freshState();
   await assert.rejects(decline({ repo: "o/public", n: N, threadId: "T1", reason, gh: fakeGh([th("T1", [bot(1, "x")])]) }), /secret scan holds/);
+});
+
+test("threadText leaves our own markers out: their key= hash reads as a secret and blocks every jev call", () => {
+  const mark = `<!-- pr-review run=r sha=${"c".repeat(40)} key=${"b".repeat(40)} fp=${"a".repeat(40)} -->`;
+  const text = threadText({ comments: [{ author: "me", body: `nit: a finding\n\n${mark}` }, { author: "x", body: "ok" }] });
+  assert.ok(text.includes("nit: a finding") && text.includes("ok"));
+  assert.ok(!text.includes("pr-review") && !text.includes("b".repeat(40)));
 });
