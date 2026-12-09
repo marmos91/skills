@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, chmodSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileValues, repoArgs, scanOutbound, redact } from "../lib/secrets.mjs";
+import { fileValues, markerKeys, repoArgs, scanOutbound, redact } from "../lib/secrets.mjs";
 
 // A developer's own ~/.config/secret-scan must not change these results.
 process.env.SECRET_SCAN_CONFIG = mkdtempSync(join(tmpdir(), "ss-empty-"));
@@ -335,4 +335,9 @@ test("the opt-out with several repos needs every one listed", (t) => {
   assert.equal(scanOutbound("db01.example.internal", { repo: ["acme/private", "acme/private"] }).ok, true);
   assert.equal(scanOutbound("db01.example.internal", { repo: ["acme/private", "acme/sdk"] }).ok, false);
   assert.equal(scanOutbound("db01.example.internal", { repo: ["acme/private", null] }).ok, false);
+});
+
+test("markerKeys: the key of each pr-review marker, once; nothing else", () => {
+  const k1 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", k2 = "1".repeat(40);
+  assert.deepEqual(markerKeys([`x\n<!-- pr-review run=r sha=s key=${k1} fp=f -->`, `<!-- pr-review sha=s key=${k2} -->`, `<!-- pr-review key=${k1} -->`, `key=${k2.replace(/1/g, "2")}`, null]), [k1, k2]);
 });

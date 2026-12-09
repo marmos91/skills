@@ -15,7 +15,7 @@ import { learn, learnedKeys, noMarkup, parseMarker, suggestion } from "./learnin
 import { codeLink, diffLine, linkRefs, parseHunks, place } from "./hunks.mjs";
 import { verdict, whyNotApproved, withdraws } from "./verdict.mjs";
 import { postApproval } from "./tick.mjs";
-import { redact, scanOutbound } from "./secrets.mjs";
+import { ownKeys, redact, scanOutbound } from "./secrets.mjs";
 import { hygiene as realHygiene } from "./hygiene.mjs";
 import { limiter } from "./limit.mjs";
 import { decide as realDecide } from "./decider.mjs";
@@ -793,7 +793,7 @@ async function once(o, restart) {
   const p = place(fresh.map((x) => ({ file: x.file, line: x.line, body: `${noMarkup(x.body)}\n\n${marker(runId, f.headSha, inlineKey(x), x.fps.join(","), x.learns.join(","))}` })), hunks, permalink);
   const key = sha1(`review\0${runId}`);
   const body = bodyOf(p.body, key, clean.filter((x) => !offDiff(x)));
-  const scan = scanOutbound(body, { repo, own: [key] });
+  const scan = scanOutbound(body, { repo, own: [key, ...ownKeys(f.ctxDir)] });
   if (!scan.ok) {
     const st = prState(repoState, n);
     const tries = (st.summaryBlocked?.[f.headSha] ?? 0) + 1;
