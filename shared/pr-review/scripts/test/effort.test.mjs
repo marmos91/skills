@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadConfig, applyEffort, lowerEffort, plannedChildren, pickEffort, globMatch, LENSES, seatId } from "../lib/config.mjs";
+import { loadConfig, applyEffort, lowerEffort, plannedChildren, pickEffort, globMatch, LENSES, seatId, withLimits } from "../lib/config.mjs";
 
 function loadConfigWith(obj, repoText) {
   const p = join(mkdtempSync(join(tmpdir(), "prr-")), "c.json");
@@ -52,6 +52,13 @@ test("Slim never gets medium, which it rejects: the cap or a configured medium b
   const base = loadConfig({});
   base.seats[2].thinking = "medium";
   assert.equal(slim(applyEffort(base, "max")), "high");
+  // a seat or lens thinking_by_stage of medium reaches the child as high too
+  const staged = loadConfig({});
+  staged.seats[2].thinking_by_stage = { vote: "medium" };
+  staged.lenses.correctness.thinking_by_stage = { round1: "medium" };
+  const s = staged.seats[2];
+  assert.equal(withLimits(staged, s, "correctness", "vote").thinking, "high");
+  assert.equal(withLimits(staged, { ...s, thinking_by_stage: undefined }, "correctness", "round1").thinking, "high");
   // other seats keep medium
   assert.equal(applyEffort(loadConfig({}), "medium").seats[1].thinking, "medium");
 });

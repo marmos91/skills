@@ -296,6 +296,9 @@ function assignIds(list, where) {
 /** A seat's identity (voters, tally, dropped seats, run.json). Seats built outside loadConfig fall back to harness:model. */
 export const seatId = (s) => s.id ?? `${s.harness}:${s.model}`;
 
+// Slim rejects medium; Mimir's own manifest sends high for it. Applied to every level a Slim child gets.
+const slimLevel = (s, t) => (t === "medium" && /(^|\/)mimir-slim$/.test(s.model) ? "high" : t);
+
 const STAGE_KEY = { round1: "round1", round2: "vote", vote: "vote", merge: "merge" };
 
 /**
@@ -305,10 +308,10 @@ const STAGE_KEY = { round1: "round1", round2: "vote", vote: "vote", merge: "merg
  */
 export const withLimits = (config, s, lens, stage) => ({
   ...s,
-  thinking: STAGE_KEY[stage]
+  thinking: slimLevel(s, STAGE_KEY[stage]
     ? s.thinking_by_stage?.[STAGE_KEY[stage]] ?? (stage === "round1" ? config.lenses[lens]?.thinking_by_stage?.round1 : undefined)
       ?? (s.harness !== "claude" && s.model.startsWith("cubbit/") && STAGE_KEY[stage] !== "round1" ? "off" : s.thinking)
-    : s.thinking,
+    : s.thinking),
   max_turns: s.max_turns ?? config.lenses[lens]?.max_turns ?? config.review.max_turns,
   timeout_minutes: s.timeout_minutes ?? config.review.timeout_minutes,
 });
@@ -341,9 +344,7 @@ export function applyEffort(config, effort) {
   const p = PROFILES[effort];
   const cap = (t) => (p.cap && RANK.indexOf(t) > RANK.indexOf(p.cap) ? p.cap : t);
   const capStages = (t) => t && Object.fromEntries(Object.entries(t).map(([k, v]) => [k, cap(v)]));
-  // Slim rejects medium; Mimir's own manifest sends high for it, so a capped or configured medium becomes high.
-  const level = (s, t) => (t === "medium" && /(^|\/)mimir-slim$/.test(s.model) ? "high" : t);
-  const capSeat = (s) => ({ ...s, thinking: level(s, cap(s.thinking)), ...(s.thinking_by_stage && { thinking_by_stage: capStages(s.thinking_by_stage) }) });
+  const capSeat = (s) => ({ ...s, thinking: slimLevel(s, cap(s.thinking)), ...(s.thinking_by_stage && { thinking_by_stage: capStages(s.thinking_by_stage) }) });
   const c = structuredClone(config);
   c.seats = c.seats.slice(0, p.n).map(capSeat);
   c.judge = capSeat(c.judge);
