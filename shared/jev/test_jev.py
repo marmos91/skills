@@ -102,6 +102,12 @@ class JevCLI(unittest.TestCase):
         self.assertEqual(res.stdout, "")
         self.assertNotIn(KEY, res.stderr)
 
+    def test_ask_help_asks_for_a_statement(self):
+        # the request wraps the argument as "Is this statement true of the text? ..."
+        out = self.jev("ask", "--help").stdout
+        self.assertIn("STATEMENT", out)
+        self.assertNotIn("the yes/no question", out)
+
     def test_ask_request_on_the_wire(self):
         self.jev("ask", "Is it about pasta?", "-t", "A post about the weather.")
         [req] = self.server.requests

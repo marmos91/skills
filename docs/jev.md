@@ -9,8 +9,8 @@ The exit code is the decision. Source: `shared/jev/jev.py`.
 ## One call, step by step
 
 1. Read the input.
-   - `jev ask QUESTION -t TEXT`: the text comes from `-t`. Without `-t`, or with `-t -`, it comes from stdin.
-   - `jev doubt CLAIM`: the text is the claim. The question is fixed: `This claim is doubtful or likely false.`
+   - `jev ask STATEMENT -t TEXT`: the text comes from `-t`. Without `-t`, or with `-t -`, it comes from stdin.
+   - `jev doubt CLAIM`: the text is the claim. The question is fixed: `Is this claim doubtful or likely false?`
 2. Stop with exit `2` if the text is empty or only whitespace.
 3. Read the key from `~/.config/mimir/api-key` and the URL from `~/.config/mimir/base-url`. Stop with exit `2` if a file is missing.
 4. Send `POST {base-url}/systemone` with a `Bearer` token and this body:
@@ -34,7 +34,7 @@ The exit code is the decision. Source: `shared/jev/jev.py`.
 10. Print one line, or one JSON object with `--json`:
 
     ```json
-    {"verdict": "yes", "probabilities": {"yes": 0.9, "no": 0.1}, "confidence": 0.8}
+    {"verdict": "yes", "probabilities": {"yes": 0.9, "no": 0.1}, "confidence": 0.9}
     ```
 
 `ask` and `doubt` use the same decision rule and the same confidence gate.
@@ -61,7 +61,7 @@ Never read exit `2` as "no".
 
 ## How the skills use jev
 
-Only `repo-audit-fix` calls jev. `repo-audit` and `refute-root-cause` do not.
+`repo-audit-fix` (plan coverage), `pr-review` (settling split findings) and `pr-respond` (deciding and checking fixes) call jev. `repo-audit` and `refute-root-cause` do not.
 
 ### Where: the plan coverage check
 

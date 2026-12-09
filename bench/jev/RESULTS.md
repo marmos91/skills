@@ -149,8 +149,10 @@ agent gives each group of duplicates one decision.
 ## Rerun 2026-12-09: the documented request format
 
 Mimir published the Decisions API (`model: cubbit/mimir-decide`, the question in
-`instructions`, criteria as text). One call per base case, straight to the
-endpoint (the alternative wordings were not rerun):
+`instructions`, criteria as text). One call per base case, a one-off Python
+script that POSTs each request to `{base-url}/systemone` directly, not
+`run.py` (whose rows use the CLI and stay as they were). The alternative
+wordings in `run.py` were not rerun:
 
 | Request | grounded | negation | logs | length | plan | doubt | Total |
 |---|---|---|---|---|---|---|---|
@@ -160,9 +162,8 @@ endpoint (the alternative wordings were not rerun):
 
 - The old shape now trusts every plainly false claim (0 of 10 "false" kind), so
   `jev doubt` fell from 96.7% to 33%. The model behind SystemOne changed.
-- `doubt` with the documented shape scored 30/30 with each of 4 wordings
-  ("is this claim false?", "doubtful or likely false?", the inverted "is this
-  claim true?", and a two-label `choice`). jev keeps the "doubtful" wording.
+- `doubt` with the documented shape scored 30/30. jev keeps the "doubtful"
+  wording.
 - For `ask`, "Is this statement true of the text? Q" beat the bare statement
   (27/36 plan) and "Does the text support this statement? Q" (2 negation and 1
   length miss).

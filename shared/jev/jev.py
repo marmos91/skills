@@ -116,9 +116,10 @@ def main() -> None:
     )
     sub = p.add_subparsers(dest="cmd", required=True)
     ask = sub.add_parser(
-        "ask", parents=[common], help="a yes/no question about text; exit 0 = yes, 1 = no"
+        "ask", parents=[common], help="is a statement true of the text? exit 0 = yes, 1 = no"
     )
-    ask.add_argument("question", help="the yes/no question, phrased so yes is what you act on")
+    ask.add_argument("statement", metavar="STATEMENT",
+                     help="a statement about the text, phrased so true is what you act on")
     ask.add_argument("-t", "--text", help="text to judge (default or '-': stdin)")
     doubt = sub.add_parser(
         "doubt", parents=[common], help="is this claim doubtful? exit 0 = doubted, 1 = trusted"
@@ -128,7 +129,7 @@ def main() -> None:
 
     template, criteria = QUESTIONS[args.cmd]
     if args.cmd == "ask":
-        instructions = template.format(args.question)
+        instructions = template.format(args.statement)
         text = sys.stdin.read() if args.text in (None, "-") else args.text
     else:  # the claim is the state; the fixed question makes P(yes) = P(doubtful)
         instructions, text = template, args.claim

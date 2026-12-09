@@ -42,10 +42,11 @@ jev doubt "Water boils at 100 degrees Celsius at sea level." --json
 
 ## Semantics
 
-- The answer is `P(yes)` plus `confidence`, the model's own calibration.
-  Both are in `[0, 1]`. The verdict is yes (`ask`) or doubted (`doubt`)
-  when `P(yes) >= 0.5`; `doubt` asks "This claim is doubtful or likely
-  false." about the claim.
+- The answer is `P(yes)` plus `confidence`, the probability of the chosen
+  side. Both are in `[0, 1]`. The verdict is yes (`ask`) or doubted (`doubt`)
+  when `P(yes) >= 0.5`; `doubt` asks "Is this claim doubtful or likely
+  false?" about the claim. `ask` takes a statement and asks whether it is
+  true of the text.
 - Exit codes are the same for both subcommands:
   `0` = yes / doubted, `1` = no / trusted, `2` = no answer. No answer means
   missing credentials, API down or timed out (30 s), a malformed response,
