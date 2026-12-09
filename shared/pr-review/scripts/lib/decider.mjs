@@ -27,7 +27,7 @@ function text(c, votes, hunk) {
 }
 
 /** Ask jev a yes/no question about text. -> { answer: "yes"|"no"|"unsure", raw } */
-export function askJev(question, input, config, { env = process.env, timeoutMs = 60000, skillDir } = {}) {
+export function askJev(question, input, config, { env = process.env, timeoutMs = 60000, skillDir, own = [] } = {}) {
   const unsure = { answer: "unsure", raw: null };
   const { kind, confidence } = config.decider;
   if (kind === "off") return Promise.resolve(unsure);
@@ -36,7 +36,8 @@ export function askJev(question, input, config, { env = process.env, timeoutMs =
   if (!bin) return Promise.resolve(unsure);
   // jev is an outbound service: the same scan as a post; a hit after redaction means no jev call
   const text = redact(input);
-  if (!scanOutbound(text, { timeoutMs: 10000 }).ok) return Promise.resolve(unsure);
+  // own: our earlier marker keys a seat may quote; only those exact values are excused
+  if (!scanOutbound(text, { timeoutMs: 10000, own }).ok) return Promise.resolve(unsure);
   env = Object.fromEntries(Object.entries(env).filter(([k]) => ENV_OK.test(k)));
   const args = ["ask", question, "--json", ...(confidence > 0 ? ["--confidence", String(confidence)] : [])];
   return new Promise((resolve) => {

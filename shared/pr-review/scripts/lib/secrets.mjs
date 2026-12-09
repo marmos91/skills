@@ -173,11 +173,18 @@ export function findings(text, { timeoutMs = 30000, repo = null, label = null } 
   return out.map((h) => ({ ...h, allowed: !!h.fp && allowed.has(h.fp) }));
 }
 
+/** The key of each pr-review marker in these texts, once. Pass only the viewer's own texts: a key here is excused (own). */
+export const markerKeys = (texts) => [...new Set(texts.flatMap((t) => [...String(t ?? "").matchAll(/<!-- pr-review [^\n<>]*?\bkey=([0-9a-f]{40})\b[^\n<>]*-->/g)].map((m) => m[1])))];
+/** The viewer's earlier marker keys that frame() saved: a seat can quote them from its context. */
+export const ownKeys = (ctxDir) => { try { return JSON.parse(readFileSync(join(ctxDir, "own-keys.json"), "utf8")); } catch { return []; } };
+
 /** One line per hit: rule: masked (where, fp). */
 export const format = (h) => `${h.rule}: ${h.masked}${h.where || h.fp ? ` (${[h.where, h.fp && `fp ${h.fp}`].filter(Boolean).join(", ")})` : ""}`;
 
 /** Scan text about to be posted or pushed. Hits never hold the full value; allowed hits do not count. */
 export function scanOutbound(text, opts = {}) {
+  // opts.own: sha1 keys the caller just put in its own marker; gitleaks reads them as generic-api-key. Only those exact values are zeroed.
+  for (const v of opts.own ?? []) if (/^[0-9a-f]{40}$/.test(v)) text = text.split(v).join("0".repeat(40));
   const hits = findings(text, opts).filter((h) => !h.allowed).map(format);
   return { ok: hits.length === 0, hits };
 }

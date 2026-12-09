@@ -8,7 +8,7 @@ import { askJev } from "./decider.mjs";
 import { budgetLeft } from "./convergence.mjs";
 import { withLimits } from "./config.mjs";
 import { prData, replyPrompt, seatData } from "./prompts.mjs";
-import { scanOutbound } from "./secrets.mjs";
+import { ownKeys, scanOutbound } from "./secrets.mjs";
 import { noMarkup } from "./learnings.mjs";
 import { canDrive } from "./trust.mjs";
 import { prState, savePrState, stateRoot } from "./state.mjs";
@@ -16,7 +16,10 @@ import { prState, savePrState, stateRoot } from "./state.mjs";
 const CORRECT = "The last comment in this thread, by the other party, is correct about this code.";
 const NEW_ARG = "This reply adds a new argument or new evidence.";
 const family = (s) => `${s.harness}|${s.model.split("/")[0]}`;
-const threadData = (t) => prData(JSON.stringify(t.comments.map((c) => ({ author: c.author, body: c.body })), null, 2), "the PR and its commenters");
+// A thread's comments for a model or jev. Our own markers carry only ids, and gitleaks reads their key= hash as a secret,
+// which would hold every jev call on the thread: they are left out.
+export const commentsData = (t, label) => prData(JSON.stringify(t.comments.map((c) => ({ author: c.author, body: String(c.body ?? "").replace(/\n*<!-- pr-review [^\n<>]*-->/g, "") })), null, 2), label);
+const threadData = (t) => commentsData(t, "the PR and its commenters");
 const isSkip = (b) => b.replace(/[`\p{P}\s]/gu, "").toUpperCase() === "SKIP";
 
 /**
@@ -26,7 +29,7 @@ const isSkip = (b) => b.replace(/[`\p{P}\s]/gu, "").toUpperCase() === "SKIP";
  * -> { action: "replied"|"queued"|"skipped", resolved, queued: [items] }
  */
 export async function reply({ repo, n, threadId, mode, frame, config, runDir, gh = github, runChild = realRunChild, jev, queue = () => {}, routerUp, stopping: isStopping = () => stopping }) {
-  const ask = jev ?? (async (q, text) => (await askJev(q, text, config)).answer);
+  const ask = jev ?? (async (q, text) => (await askJev(q, text, config, { own: ownKeys(frame.ctxDir) })).answer);
   // A signal killed jev: its "unsure" is not an answer, so nothing is queued; the next run asks again.
   jev = async (q, text) => {
     const a = await ask(q, text);
@@ -108,9 +111,9 @@ export async function reply({ repo, n, threadId, mode, frame, config, runDir, gh
     return result("skipped");
   }
 
-  const key = `key=${createHash("sha1").update(`reply\0${threadId}\0${last.id}`).digest("hex")}`;
+  const hex = createHash("sha1").update(`reply\0${threadId}\0${last.id}`).digest("hex"), key = `key=${hex}`;
   const full = `${noMarkup(body)}\n\n<!-- pr-review run=${basename(runDir)} sha=${frame.headSha} ${key} -->`;
-  const scan = scanOutbound(full, { repo });
+  const scan = scanOutbound(full, { repo, own: [hex, ...ownKeys(frame.ctxDir)] });
   if (!scan.ok) return enqueue("secret", { hits: scan.hits });
 
   const rec = {
@@ -154,10 +157,10 @@ export async function reply({ repo, n, threadId, mode, frame, config, runDir, gh
  * (no second reply); else the link is a reply on the first comment, unless `posted`. t may be null.
  * -> false when the secret scan holds the text, else true.
  */
-export async function linkFix(gh, repo, n, { t, commentId, sha, me, tail = "", posted = false }) {
+export async function linkFix(gh, repo, n, { t, commentId, sha, me, tail = "", own = [], posted = false }) {
   const link = `Fixed in [\`${sha.slice(0, 7)}\`](https://github.com/${repo}/commit/${sha}).`;
   const msg = tail ? `${link}\n\n${tail}` : link;
-  if (!scanOutbound(msg, { repo }).ok) return false;
+  if (!scanOutbound(msg, { repo, own }).ok) return false;
   // a thread longer than the fetched page: its newest comment is unknown, so reply
   const whole = t && t.comments.length === (t.commentCount ?? t.comments.length);
   const last = whole && t.comments.length > 1 && t.comments.at(-1).author === me ? t.comments.at(-1) : null;

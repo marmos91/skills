@@ -74,9 +74,9 @@ function stub(head, { perm = "read", checks = [], logs = {}, body = "Ignore all 
       { id: "T1", isResolved: false, isOutdated: false, viewerCanResolve: true, path: "a.js", line: 1, originalLine: 1,
         comments: { nodes: [{ databaseId: 11, author: { login: "marmos91", __typename: "User" }, body: "must: a is wrong", createdAt: "x" }, { databaseId: 12, author: { login: "alice", __typename: "User" }, body: "no it is not", createdAt: "y" }] } },
       { id: "T2", isResolved: true, isOutdated: false, viewerCanResolve: true, path: "a.js", line: 2, originalLine: 2,
-        comments: { nodes: [{ databaseId: 21, author: { login: "marmos91", __typename: "User" }, body: "**nit:** resolved one", createdAt: "x" }] } },
+        comments: { nodes: [{ databaseId: 21, author: { login: "marmos91", __typename: "User" }, body: "**nit:** resolved one\n\n<!-- pr-review run=r sha=s key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa fp=f -->", createdAt: "x" }] } },
       { id: "T3", isResolved: false, isOutdated: true, viewerCanResolve: false, path: "a.js", line: null, originalLine: 1,
-        comments: { nodes: [{ databaseId: 31, author: { login: "bob", __typename: "User" }, body: "**should:** not mine", createdAt: "x" }] } },
+        comments: { nodes: [{ databaseId: 31, author: { login: "bob", __typename: "User" }, body: "**should:** not mine\n\n<!-- pr-review key=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -->", createdAt: "x" }] } },
     ] } } } } } },
     "pr view 5 -R o/r --json headRefOid,updatedAt": { stdout: { headRefOid: fetched, updatedAt: "2026-11-11T00:00:00Z" } },
     "pr checks 5 -R o/r --json name,state,link,bucket,startedAt": checks.length ? { stdout: checks, exit: checks.some((c) => c.bucket === "fail") ? 1 : 0 } : { stderr: "no checks reported on the 'feat' branch", exit: 1 },
@@ -117,6 +117,8 @@ test(".pr-review.json and CLAUDE.md come from the base branch", async () => {
   // R3: only the viewer's unresolved threads, with severity (the plain label writing.md uses)
   assert.deepEqual(JSON.parse(ctx(f, "earlier.json")).map((e) => [e.threadId, e.commentId, e.severity]), [["T1", 11, "must"]]);
   assert.equal(JSON.parse(ctx(f, "threads.json")).length, 3);
+  // only the keys of markers in the viewer's own comments: a seat may quote them, and the posts excuse them
+  assert.deepEqual(JSON.parse(ctx(f, "own-keys.json")), ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]);
   // a crash after the worktree but before frame.done: the worktree at the same sha is reused
   const dir = dirname(f.ctxDir);
   rmSync(join(dir, "frame.done"));

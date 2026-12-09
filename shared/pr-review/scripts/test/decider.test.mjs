@@ -117,3 +117,17 @@ test("importing decider installs no signal listeners; HOME reaches jev", async (
   const { ENV_OK } = await import("../lib/env.mjs");
   assert.ok(ENV_OK.test("HOME"));
 });
+
+test("own: a key the caller passes does not hold the jev call; any other match still does", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "ss-"));
+  writeFileSync(join(dir, "private.txt"), "key=(?!0{40})[0-9a-f]{40}\n"); // stands in for gitleaks' generic-api-key
+  const old = process.env.SECRET_SCAN_CONFIG;
+  process.env.SECRET_SCAN_CONFIG = dir;
+  t.after(() => { process.env.SECRET_SCAN_CONFIG = old; });
+  const s = setup();
+  const k = "c".repeat(40), opts = { env: { ...s.env, PR_REVIEW_JEV_OUT: '{"verdict":"yes"}' }, skillDir: s.skill };
+  const ev = { ...cluster, evidence: `as the earlier comment said (key=${k})` };
+  assert.equal((await decide(ev, votes, "h", cfg(), opts)).decision, "unsure");
+  assert.equal((await decide(ev, votes, "h", cfg(), { ...opts, own: [k] })).decision, "agreed");
+  assert.equal((await decide(ev, votes, "h", cfg(), { ...opts, own: ["d".repeat(40)] })).decision, "unsure");
+});

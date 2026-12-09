@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
-import { reply } from "../lib/reply.mjs";
+import { commentsData, reply } from "../lib/reply.mjs";
 import { askJev } from "../lib/decider.mjs";
 import { loadConfig } from "../lib/config.mjs";
 import { stateRoot, prState, savePrState } from "../lib/state.mjs";
@@ -386,4 +386,11 @@ test("crash recovery with a newer human comment: finishes the bookkeeping, then 
   assert.equal(out.action, "replied");
   assert.equal(gh2.calls.reply.length, 1, "the new comment gets its own answer: " + JSON.stringify(out));
   assert.equal(prState(stateRoot(REPO), N).replies.T1, 2);
+});
+
+test("commentsData leaves our own markers out of what jev and the seats read", () => {
+  const mark = `<!-- pr-review run=r sha=${"c".repeat(40)} key=${"b".repeat(40)} -->`;
+  const text = commentsData({ comments: [{ author: "me", body: `a reply\n\n${mark}` }, { author: "x", body: "why?" }] }, "the thread");
+  assert.ok(text.includes("a reply") && text.includes("why?"));
+  assert.ok(!text.includes("pr-review") && !text.includes("b".repeat(40)));
 });

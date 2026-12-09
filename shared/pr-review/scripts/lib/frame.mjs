@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync
 import { randomBytes } from "node:crypto";
 import { join, dirname, normalize, isAbsolute } from "node:path";
 import * as github from "./github.mjs";
-import { redact } from "./secrets.mjs";
+import { markerKeys, redact } from "./secrets.mjs";
 import { canDrive } from "./trust.mjs";
 import { stripComments } from "./config.mjs";
 import { LEARNINGS } from "./learnings.mjs";
@@ -290,6 +290,10 @@ export async function frame({ repo, n, repoDir, runDir, config, gh = github, prS
   // GraphQL bot logins have no [bot] suffix: a null author is never trusted.
   for (const t of threads) for (const c of t.comments) authors.push(c.authorType === "Bot" ? null : c.author);
   json(ctxDir, "threads.json", threads.map((t) => ({ ...t, comments: t.comments.map((c) => ({ ...c, body: mine(c.author, c.body) })) })));
+  // Keys of our own earlier markers: seats read them here and may quote them; gitleaks reads them as secrets.
+  const own = [...reviews.filter((r) => r.user?.login === viewer).map((r) => r.body), ...comments.filter((c) => c.user?.login === viewer).map((c) => c.body),
+    ...threads.flatMap((t) => t.comments.filter((c) => c.author === viewer).map((c) => c.body))];
+  json(ctxDir, "own-keys.json", markerKeys(own));
   // The viewer's open earlier findings.
   // A thread we retracted (prState.retracted) is closed, also when GitHub would not let us resolve it.
   json(ctxDir, "earlier.json", threads.filter((t) => !t.isResolved && t.comments[0]?.author === viewer && !(prState.retracted ?? []).includes(t.id)).map((t) => ({

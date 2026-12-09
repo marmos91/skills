@@ -15,7 +15,7 @@ import { learn, learnedKeys, noMarkup, parseMarker, suggestion } from "./learnin
 import { codeLink, diffLine, linkRefs, parseHunks, place } from "./hunks.mjs";
 import { verdict, whyNotApproved, withdraws } from "./verdict.mjs";
 import { postApproval } from "./tick.mjs";
-import { redact, scanOutbound } from "./secrets.mjs";
+import { ownKeys, redact, scanOutbound } from "./secrets.mjs";
 import { hygiene as realHygiene } from "./hygiene.mjs";
 import { limiter } from "./limit.mjs";
 import { decide as realDecide } from "./decider.mjs";
@@ -520,7 +520,7 @@ async function once(o, restart) {
     const dfile = join(runDir, "decide", `${sha1(`${c.id}\0${c.fp}`)}.json`);
     if (!existsSync(dfile)) {
       const snippet = hunk(f, c);
-      const r = await o.decide(view(c), votes, snippet, config);
+      const r = await o.decide(view(c), votes, snippet, config, { own: ownKeys(f.ctxDir) });
       // A signal killed jev: its "unsure" is not an answer. Save nothing; the rerun asks again.
       if (o.stopping()) throw new ChildFailed("engine is stopping on a signal");
       const d = { decision: r.decision, raw: r.raw ?? null };
@@ -793,7 +793,7 @@ async function once(o, restart) {
   const p = place(fresh.map((x) => ({ file: x.file, line: x.line, body: `${noMarkup(x.body)}\n\n${marker(runId, f.headSha, inlineKey(x), x.fps.join(","), x.learns.join(","))}` })), hunks, permalink);
   const key = sha1(`review\0${runId}`);
   const body = bodyOf(p.body, key, clean.filter((x) => !offDiff(x)));
-  const scan = scanOutbound(body, { repo });
+  const scan = scanOutbound(body, { repo, own: [key, ...ownKeys(f.ctxDir)] });
   if (!scan.ok) {
     const st = prState(repoState, n);
     const tries = (st.summaryBlocked?.[f.headSha] ?? 0) + 1;
@@ -867,7 +867,7 @@ async function once(o, restart) {
     if ((st.resolved ?? []).includes(e.threadId)) continue;
     const t = liveThreads.find((x) => x.id === e.threadId);
     const k = sha1(`fixed\0${e.threadId}`);
-    if (!(await linkFix(gh, repo, n, { t, commentId: e.commentId, sha: f.headSha, me, tail: marker(runId, f.headSha, k), posted: seen.has(k) }))) continue;
+    if (!(await linkFix(gh, repo, n, { t, commentId: e.commentId, sha: f.headSha, me, tail: marker(runId, f.headSha, k), own: [k], posted: seen.has(k) }))) continue;
     if (t?.viewerCanResolve) await gh.resolve(e.threadId);
     st.resolved = [...(st.resolved ?? []), e.threadId];
     savePrState(repoState, n, st);
@@ -1004,7 +1004,7 @@ async function followUp(o, head, pst, answered) {
     const all = prior && [...(prior.items ?? []), ...items.map(({ q: { fingerprint: fp, finding: x } }) => ({ fp, severity: x.severity, file: x.file || null, line: x.line ?? null, status: "new", url: null, ...(x.done_when && { done_when: oneLine(x.done_when) }) }))];
     const state = prior && { ...prior, next: nextStep(counts, all, prior.ci), items: all };
     const body = [`Follow-up on the review of ${head}: points settled by the maintainer.`, p.body.length ? p.body.map((l) => `- ${l}`).join("\n") : "", summaryMarker(runId, head, key, counts, state)].filter(Boolean).join("\n\n");
-    if (!scanOutbound(body, { repo }).ok) return { exit: 4, skipped: true, summary: "follow-up blocked by the secret scan" };
+    if (!scanOutbound(body, { repo, own: [key] }).ok) return { exit: 4, skipped: true, summary: "follow-up blocked by the secret scan" };
     if (!seen.has(key)) {
       if (await gh.pendingReview(repo, n)) return { exit: 0, skipped: true, summary: "skipped: you have a pending review on this PR; submit or delete it, then run again" };
       url = (await gh.postReview(repo, n, { commitOID: head, event: "COMMENT", body, threads: p.inline })).url;

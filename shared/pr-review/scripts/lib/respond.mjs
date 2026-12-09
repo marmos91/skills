@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { scanOutbound } from "./secrets.mjs";
 import { prData } from "./prompts.mjs";
-import { linkFix } from "./reply.mjs";
+import { commentsData, linkFix } from "./reply.mjs";
 import { canDrive } from "./trust.mjs";
 import { prState, stateRoot, writeAtomic } from "./state.mjs";
 import { learn, parseMarker } from "./learnings.mjs";
@@ -46,7 +46,7 @@ export function gitReaders(git) {
 }
 
 const sha1 = (s) => createHash("sha1").update(s).digest("hex");
-const threadText = (t) => prData(JSON.stringify(t.comments.map((c) => ({ author: c.author, body: c.body })), null, 2), "the reviewers");
+export const threadText = (t) => commentsData(t, "the reviewers");
 
 // Own file, not state.json: the loop and pr-review rewrite state.json whole, under a lock pr-respond does not take.
 const file = (repo, n) => join(stateRoot(repo), "pr", String(n), "respond.json");
@@ -205,7 +205,7 @@ export async function fixed({ repo, n, threadId, sha, gh, jev, diff, onHead }) {
   // the marker is found on fully paged comments, so a long thread does not get a second reply
   const key = sha1(`respond-fixed\0${threadId}\0${sha}`);
   const posted = await gh.findMarker(repo, n, key);
-  if (!(await linkFix(gh, repo, n, { t, commentId: t.comments[0].id, sha, me, posted, tail: `<!-- pr-review sha=${pr.headSha} key=${key} -->` }))) throw new Error("the secret scan holds the Fixed reply");
+  if (!(await linkFix(gh, repo, n, { t, commentId: t.comments[0].id, sha, me, posted, tail: `<!-- pr-review sha=${pr.headSha} key=${key} -->`, own: [key] }))) throw new Error("the secret scan holds the Fixed reply");
   markHandled(repo, n, t, me);
   if (!t.viewerCanResolve) return { resolved: false, reason: "you cannot resolve this thread" };
   await gh.resolve(threadId);
@@ -273,7 +273,7 @@ export async function summary({ repo, n, points: given, gh }) {
   const at = pointsKey(headSha, reviewed);
   const key = sha1(`respond-summary\0${headSha}\0${reviewed ?? ""}`);
   const body = `${summaryText(repo, points)}\n\n<!-- pr-review sha=${headSha} key=${key} -->`;
-  if (!scanOutbound(body, { repo }).ok) throw new Error("the secret scan holds the summary");
+  if (!scanOutbound(body, { repo, own: [key] }).ok) throw new Error("the secret scan holds the summary");
   if (await gh.findMarker(repo, n, key)) return { action: "skipped", points: load(repo, n).points[at] ?? points };
   // recorded before the post: a crash between them leaves no marker, so the rerun records and posts again
   const st = load(repo, n);
