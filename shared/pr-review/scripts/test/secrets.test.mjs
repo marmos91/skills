@@ -142,18 +142,17 @@ test("real gitleaks flags a random token and passes clean text", { skip: !hasGit
   assert.deepEqual(scanOutbound("Looks fine, but check GH_TOKEN handling."), { ok: true, hits: [] });
 });
 
-test("our own pr-review markers never hit, a secret next to one still does", { skip: !hasGitleaks && "gitleaks not on PATH" }, () => {
-  // a key= hash that gitleaks flagged as generic-api-key (PR 117, 2026-12-09); split so this file does not hit
-  const sha = "c62abe6206815e833542cc90769f313c0ff89fee", key = "9b8efb45e90ef074" + "03fe5aad318ca760518054b7";
-  const mark = `<!-- pr-review run=${sha}-1796838410598 sha=${sha} key=${key} must=0 questions=0 gaps=0 -->`;
-  assert.deepEqual(scanOutbound(`Nothing blocks.\n\n${mark}`), { ok: true, hits: [] });
-  const fix = `<!-- pr-review sha=${sha} key=${key} -->`;
-  assert.deepEqual(scanOutbound(`Fixed.\n\n${fix}`), { ok: true, hits: [] });
-  assert.equal(scanOutbound(`${mark}\nleaked ghp_${r("a", 36)}`).ok, false);
-  // the summary marker's state tail (with spaces) keeps the excuse for the ids before it
-  assert.deepEqual(scanOutbound(`${mark.replace(" -->", ' state={"items":[{"title":"a b"}]} -->')}`), { ok: true, hits: [] });
-  // not alone on its line (a model can write one into its text): no excuse
-  assert.equal(scanOutbound(`See ${fix} here.`).ok, false);
+test("own: only the exact marker keys the caller passes are excused, and the rest of the text is scanned", (t) => {
+  // a private pattern stands in for gitleaks' generic-api-key, so this runs without gitleaks
+  withConfig(t, { "private.txt": "key=(?!0{40})[0-9a-f]{40}\n" });
+  const key = "9b8efb45e90ef074" + "03fe5aad318ca760518054b7", other = "1".repeat(40);
+  const mark = `<!-- pr-review sha=${"0".repeat(40)} key=${key} -->`;
+  assert.equal(scanOutbound(`Nothing blocks.\n\n${mark}`).ok, false);
+  assert.deepEqual(scanOutbound(`Nothing blocks.\n\n${mark}`, { own: [key] }), { ok: true, hits: [] });
+  // a 40-hex value the caller did not pass, even in a marker-shaped line, still hits
+  assert.equal(scanOutbound(`${mark}\n<!-- pr-review key=${other} -->`, { own: [key] }).ok, false);
+  // a value that is not a 40-hex key is never excused
+  assert.equal(scanOutbound(`leaked ghp_${r("a", 36)}`, { own: ["ghp_" + r("a", 36)] }).ok, false);
 });
 
 function withConfig(t, files) {
