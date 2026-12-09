@@ -150,6 +150,8 @@ test("our own pr-review markers never hit, a secret next to one still does", { s
   const fix = `<!-- pr-review sha=${sha} key=${key} -->`;
   assert.deepEqual(scanOutbound(`Fixed.\n\n${fix}`), { ok: true, hits: [] });
   assert.equal(scanOutbound(`${mark}\nleaked ghp_${r("a", 36)}`).ok, false);
+  // the summary marker's state tail (with spaces) keeps the excuse for the ids before it
+  assert.deepEqual(scanOutbound(`${mark.replace(" -->", ' state={"items":[{"title":"a b"}]} -->')}`), { ok: true, hits: [] });
   // not alone on its line (a model can write one into its text): no excuse
   assert.equal(scanOutbound(`See ${fix} here.`).ok, false);
 });

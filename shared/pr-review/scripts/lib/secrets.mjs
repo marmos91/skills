@@ -178,8 +178,9 @@ export const format = (h) => `${h.rule}: ${h.masked}${h.where || h.fp ? ` (${[h.
 
 /** Scan text about to be posted or pushed. Hits never hold the full value; allowed hits do not count. */
 // A marker we write, alone on its line: its 40-hex ids (sha1 keys, shas, fps) read as generic-api-key to gitleaks.
-const OWN_MARKER = /^<!-- pr-review (?:[a-z]+=[^\s<>]+ )*[a-z]+=[^\s<>]+ -->$/gm;
-const ownIds = (text) => text.replace(OWN_MARKER, (m) => m.replace(/\b(run|sha|key|fp|learn)=([0-9a-f]{40}(?:,[0-9a-f]{40})*)(?=[\s-])/g, (_, k, v) => `${k}=${v.replace(/[0-9a-f]/g, "0")}`));
+// The summary marker ends in state=<JSON>, which holds model text: its ids are not zeroed.
+const OWN_MARKER = /^(<!-- pr-review (?:[a-z]+=[^\s<>]+ )*[a-z]+=[^\s<>]+)((?: state=[^\n<>]*)? -->)$/gm;
+const ownIds = (text) => text.replace(OWN_MARKER, (_, head, tail) => head.replace(/\b(run|sha|key|fp|learn)=([0-9a-f]{40}(?:,[0-9a-f]{40})*)(?=[\s-]|$)/g, (_m, k, v) => `${k}=${v.replace(/[0-9a-f]/g, "0")}`) + tail);
 
 export function scanOutbound(text, opts = {}) {
   let all = findings(text, opts);
