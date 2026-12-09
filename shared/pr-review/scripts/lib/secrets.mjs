@@ -177,10 +177,17 @@ export function findings(text, { timeoutMs = 30000, repo = null, label = null } 
 export const format = (h) => `${h.rule}: ${h.masked}${h.where || h.fp ? ` (${[h.where, h.fp && `fp ${h.fp}`].filter(Boolean).join(", ")})` : ""}`;
 
 /** Scan text about to be posted or pushed. Hits never hold the full value; allowed hits do not count. */
-// Our own markers' hex ids (sha1 keys, run ids) read as generic-api-key to gitleaks: zero them, same length, before the scan.
-const ownIds = (text) => text.replace(/<!-- pr-review [^\n<>]*-->/g, (m) => m.replace(/\b(run|sha|key|fp|learn)=([0-9a-f,-]+)/g, (_, k, v) => `${k}=${v.replace(/[0-9a-f]/g, "0")}`));
+// A marker we write, alone on its line: its 40-hex ids (sha1 keys, shas, fps) read as generic-api-key to gitleaks.
+const OWN_MARKER = /^<!-- pr-review (?:[a-z]+=[^\s<>]+ )*[a-z]+=[^\s<>]+ -->$/gm;
+const ownIds = (text) => text.replace(OWN_MARKER, (m) => m.replace(/\b(run|sha|key|fp|learn)=([0-9a-f]{40}(?:,[0-9a-f]{40})*)(?=[\s-])/g, (_, k, v) => `${k}=${v.replace(/[0-9a-f]/g, "0")}`));
 
 export function scanOutbound(text, opts = {}) {
-  const hits = findings(ownIds(text), opts).filter((h) => !h.allowed).map(format);
+  let all = findings(text, opts);
+  // Only generic-api-key is excused, and only when it is gone with those ids zeroed (same length, same lines); every other rule sees the text as is.
+  if (all.some((h) => h.rule === "generic-api-key")) {
+    const left = new Set(findings(ownIds(text), opts).filter((h) => h.rule === "generic-api-key").map((h) => h.where));
+    all = all.filter((h) => h.rule !== "generic-api-key" || left.has(h.where));
+  }
+  const hits = all.filter((h) => !h.allowed).map(format);
   return { ok: hits.length === 0, hits };
 }
