@@ -29,7 +29,7 @@ const isSkip = (b) => b.replace(/[`\p{P}\s]/gu, "").toUpperCase() === "SKIP";
  * -> { action: "replied"|"queued"|"skipped", resolved, queued: [items] }
  */
 export async function reply({ repo, n, threadId, mode, frame, config, runDir, gh = github, runChild = realRunChild, jev, queue = () => {}, routerUp, stopping: isStopping = () => stopping }) {
-  const ask = jev ?? (async (q, text) => (await askJev(q, text, config)).answer);
+  const ask = jev ?? (async (q, text) => (await askJev(q, text, config, { own: ownKeys(frame.ctxDir) })).answer);
   // A signal killed jev: its "unsure" is not an answer, so nothing is queued; the next run asks again.
   jev = async (q, text) => {
     const a = await ask(q, text);

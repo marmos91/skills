@@ -520,7 +520,7 @@ async function once(o, restart) {
     const dfile = join(runDir, "decide", `${sha1(`${c.id}\0${c.fp}`)}.json`);
     if (!existsSync(dfile)) {
       const snippet = hunk(f, c);
-      const r = await o.decide(view(c), votes, snippet, config);
+      const r = await o.decide(view(c), votes, snippet, config, { own: ownKeys(f.ctxDir) });
       // A signal killed jev: its "unsure" is not an answer. Save nothing; the rerun asks again.
       if (o.stopping()) throw new ChildFailed("engine is stopping on a signal");
       const d = { decision: r.decision, raw: r.raw ?? null };
