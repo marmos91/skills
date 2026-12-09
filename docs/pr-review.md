@@ -1147,8 +1147,9 @@ These runs predate Mimir Duo (`cubbit/mimir-duo`), which replaced mimir-pro on
 2026-12-09 on a different model; `cubbit/mimir-pro` is now an alias of Duo.
 Duo is not a default seat. On 2026-12-09 it hit the turn cap in 5 of 5 review
 children on two small PRs: 40 turns in 3 to 14 minutes, and 58 calls in 22
-minutes with a 60-turn cap. A dropped seat means the review never approves.
-`cubbit/mimir-slim` takes the third seat at `high` (it rejects `medium`).
+minutes with a 60-turn cap. `cubbit/mimir-slim` takes the third seat at
+`high`. Slim rejects `medium`, so the effort cap gives it `high` in its place,
+as Mimir's own model list does.
 A seat that hits a cap is dropped (the review then never approves).
 
 ## pr-respond

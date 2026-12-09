@@ -341,7 +341,9 @@ export function applyEffort(config, effort) {
   const p = PROFILES[effort];
   const cap = (t) => (p.cap && RANK.indexOf(t) > RANK.indexOf(p.cap) ? p.cap : t);
   const capStages = (t) => t && Object.fromEntries(Object.entries(t).map(([k, v]) => [k, cap(v)]));
-  const capSeat = (s) => ({ ...s, thinking: cap(s.thinking), ...(s.thinking_by_stage && { thinking_by_stage: capStages(s.thinking_by_stage) }) });
+  // Slim rejects medium; Mimir's own manifest sends high for it, so a capped or configured medium becomes high.
+  const level = (s, t) => (t === "medium" && /(^|\/)mimir-slim$/.test(s.model) ? "high" : t);
+  const capSeat = (s) => ({ ...s, thinking: level(s, cap(s.thinking)), ...(s.thinking_by_stage && { thinking_by_stage: capStages(s.thinking_by_stage) }) });
   const c = structuredClone(config);
   c.seats = c.seats.slice(0, p.n).map(capSeat);
   c.judge = capSeat(c.judge);

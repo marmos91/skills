@@ -45,6 +45,17 @@ test("high: per-lens, cap high; a configured 'medium' seat stays medium", () => 
   assert.equal(c.post.maxFindings, 20);
 });
 
+test("Slim never gets medium, which it rejects: the cap or a configured medium becomes high", () => {
+  const slim = (c) => c.seats.find((s) => s.model === "cubbit/mimir-slim").thinking;
+  assert.equal(slim(applyEffort(loadConfig({}), "medium")), "high");
+  assert.equal(slim(applyEffort(loadConfig({}), "high")), "high");
+  const base = loadConfig({});
+  base.seats[2].thinking = "medium";
+  assert.equal(slim(applyEffort(base, "max")), "high");
+  // other seats keep medium
+  assert.equal(applyEffort(loadConfig({}), "medium").seats[1].thinking, "medium");
+});
+
 test("max: no cap, all seats, no finding limit", () => {
   const base = loadConfig({});
   base.seats[0].thinking = "max";
