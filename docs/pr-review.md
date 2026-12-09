@@ -963,7 +963,7 @@ decider and `round1` belong to you.
   "seats": [
     { "harness": "claude", "model": "opus",             "thinking": "high",   "max_turns": 40, "timeout_minutes": 15 },
     { "harness": "auto",   "model": "cubbit/mimir",     "thinking": "medium", "max_turns": 60, "timeout_minutes": 25 },
-    { "harness": "auto",   "model": "cubbit/mimir-duo", "thinking": "medium", "max_turns": 40, "timeout_minutes": 25 }
+    { "harness": "auto",   "model": "cubbit/mimir-duo", "thinking": "medium", "max_turns": 60, "timeout_minutes": 25 }
   ],
   "round1": "per-seat",
   // Per-lens override: this lens uses only these seats, in its own children.
@@ -1144,8 +1144,9 @@ needed up to 60 turns and 25 minutes, and mimir-pro timed out at 15 minutes on
 most PRs. The default council therefore gives mimir `max_turns: 60` and
 `timeout_minutes: 25`, and mimir-pro `max_turns: 40` and `timeout_minutes: 25`.
 These runs predate Mimir Duo (`cubbit/mimir-duo`), which replaced mimir-pro on
-2026-12-09 on a different model. Its seat keeps mimir-pro's caps until it is
-measured; `cubbit/mimir-pro` is now an alias of Duo.
+2026-12-09 on a different model; `cubbit/mimir-pro` is now an alias of Duo.
+On a 6-file PR, Duo used 41 turns in under 4 minutes and hit the old 40-turn
+cap, so its seat gets mimir's `max_turns: 60` and keeps `timeout_minutes: 25`.
 A seat that hits a cap is dropped (the review then never approves).
 
 ## pr-respond

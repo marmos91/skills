@@ -37,12 +37,13 @@ export const EFFORT_AUTO_DEFAULTS = {
 };
 
 // Measured on larger PRs at medium effort: mimir needs up to 60 turns and 25 minutes, mimir-pro (now Duo) up to 25 minutes.
+// Duo is faster per turn but used 41 turns on a 6-file PR (2026-12-09), so it gets mimir's 60.
 const seat = (harness, model, thinking, max_turns = 40, timeout_minutes = 15) => ({ harness, model, thinking, max_turns, timeout_minutes });
 
 export const DEFAULTS = {
   effort: "auto",
   effort_auto: EFFORT_AUTO_DEFAULTS,
-  seats: [seat("claude", "opus", "high"), seat("auto", "cubbit/mimir", "medium", 60, 25), seat("auto", "cubbit/mimir-duo", "medium", 40, 25)],
+  seats: [seat("claude", "opus", "high"), seat("auto", "cubbit/mimir", "medium", 60, 25), seat("auto", "cubbit/mimir-duo", "medium", 60, 25)],
   round1: "per-seat",
   lenses: Object.fromEntries(LENSES.map((l) => [l, { enabled: true }])),
   judge: { harness: "claude", model: "opus", thinking: "high" },

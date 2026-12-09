@@ -16,7 +16,7 @@ const tmp = (text) => {
 test("defaults match spec §5", () => {
   const c = loadConfig({});
   assert.deepEqual(c.seats.map((s) => [seatId(s), s.thinking, s.max_turns, s.timeout_minutes]), [
-    ["claude:opus", "high", 40, 15], ["auto:cubbit/mimir", "medium", 60, 25], ["auto:cubbit/mimir-duo", "medium", 40, 25],
+    ["claude:opus", "high", 40, 15], ["auto:cubbit/mimir", "medium", 60, 25], ["auto:cubbit/mimir-duo", "medium", 60, 25],
   ]);
   // #92: the example shows the same limits
   const ex = loadConfig({ userPath: fileURLToPath(example) });
