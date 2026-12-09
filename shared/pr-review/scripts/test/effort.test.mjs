@@ -14,7 +14,7 @@ function loadConfigWith(obj, repoText) {
 const fable = { harness: "claude", model: "claude-fable-5-1", thinking: "max" };
 const lensCfg = () => {
   const c = loadConfig({});
-  c.lenses.security.seats = [fable, { harness: "pi", model: "cubbit/mimir-pro", thinking: "high" }];
+  c.lenses.security.seats = [fable, { harness: "pi", model: "cubbit/mimir-duo", thinking: "high" }];
   return c;
 };
 
