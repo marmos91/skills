@@ -146,3 +146,26 @@ and diff: 6000/4000, 3000/2000 and 1500/3000 characters). So jev can confirm a f
 no costs one agent check. Duplicates still split (3 of 6 groups), so the
 agent gives each group of duplicates one decision.
 
+## Rerun 2026-12-09: the documented request format
+
+Mimir published the Decisions API (`model: cubbit/mimir-decide`, the question in
+`instructions`, criteria as text). One call per base case, straight to the
+endpoint (the alternative wordings were not rerun):
+
+| Request | grounded | negation | logs | length | plan | doubt | Total |
+|---|---|---|---|---|---|---|---|
+| Old shape (question in `criteria.true.text`) | 30/30 | 20/20 | 20/20 | 12/12 | 27/36 | 10/30 | 119/148 |
+| Old shape plus `model` | 30/30 | 20/20 | 20/20 | 12/12 | 27/36 | 10/30 | 119/148 |
+| Documented shape (jev now) | 30/30 | 20/20 | 20/20 | 12/12 | 29/36 | 30/30 | 141/148 |
+
+- The old shape now trusts every plainly false claim (0 of 10 "false" kind), so
+  `jev doubt` fell from 96.7% to 33%. The model behind SystemOne changed.
+- `doubt` with the documented shape scored 30/30 with each of 4 wordings
+  ("is this claim false?", "doubtful or likely false?", the inverted "is this
+  claim true?", and a two-label `choice`). jev keeps the "doubtful" wording.
+- For `ask`, "Is this statement true of the text? Q" beat the bare statement
+  (27/36 plan) and "Does the text support this statement? Q" (2 negation and 1
+  length miss).
+- `confidence` is now the probability of the chosen side. The older findings
+  about it above are from the earlier model.
+
