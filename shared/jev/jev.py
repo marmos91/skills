@@ -11,18 +11,15 @@ Exit codes encode the decision so scripts and agent playbooks can branch:
   2 = no answer: missing credentials, API unreachable, bad response, usage
       error, or confidence below --confidence. Never read 2 as "no".
 
-Wire format (mapped by probing {base-url}/systemone):
-  POST {"state": {"text": ...},
-        "questions": {"q": {"type": "noul",
-                              "criteria": {"true": {"text": <question>},
-                                           "false": null}}}}
+Wire format (the documented Decisions API, {base-url}/systemone):
+  POST {"model": "cubbit/mimir-decide", "state": <text>,
+        "questions": {"q": {"type": "noul", "instructions": <question>,
+                            "criteria": {"true": <when yes>, "false": <when no>}}}}
   noul answers: {"noul": P(yes), "probabilities": {"yes":..,"no":..},
                  "confidence": ..}
-The question travels in criteria.true.text: an empty noul question just asks
-"is this positive/true?" about the state, which is why the question must be
-phrased so yes = the desired beam. (Probed: question-level 'question',
-'prompt', 'instruction', 'query' fields are all rejected with
-"unknown field(s)".)
+The older undocumented shape (question in criteria.true.text) trusted every
+plainly false claim after a model change: doubt fell from 96.7% to 10/30 on
+bench/jev (2026-12-09); this shape scores 30/30 there and 111/118 on ask.
 """
 import argparse
 import json
@@ -34,7 +31,14 @@ from typing import NoReturn
 
 MIMIR_DIR = Path.home() / ".config" / "mimir"
 TIMEOUT = 30
-DOUBT_QUESTION = "This claim is doubtful or likely false."
+MODEL = "cubbit/mimir-decide"
+# subcommand -> (instructions template, criteria); ask's question is a statement about the text
+QUESTIONS = {
+    "ask": ("Is this statement true of the text? {}",
+            {"true": "the statement holds", "false": "the statement does not hold"}),
+    "doubt": ("Is this claim doubtful or likely false?",
+              {"true": "doubtful, wrong, or likely false", "false": "correct and well established"}),
+}
 # verdict labels per subcommand: (P(yes) >= 0.5 -> exit 0, otherwise -> exit 1)
 LABELS = {"ask": ("yes", "no"), "doubt": ("doubted", "trusted")}
 
@@ -61,19 +65,15 @@ def _secret(name: str) -> str:
         die(f"jev: cannot read ~/.config/mimir/{name}; run `rebuild` to provision it from sops")
 
 
-def ask_noul(question: str, text: str) -> dict:
+def ask_noul(instructions: str, criteria: dict, text: str) -> dict:
     """One noul question about text -> {"probabilities": {"yes", "no"}, "confidence"}."""
     key = _secret("api-key")
     base = _secret("base-url").rstrip("/")
     body = json.dumps(
         {
-            "state": {"text": text},
-            "questions": {
-                "q": {
-                    "type": "noul",
-                    "criteria": {"true": {"text": question}, "false": None},
-                }
-            },
+            "model": MODEL,
+            "state": text,
+            "questions": {"q": {"type": "noul", "instructions": instructions, "criteria": criteria}},
         }
     ).encode()
     req = urllib.request.Request(
@@ -116,9 +116,10 @@ def main() -> None:
     )
     sub = p.add_subparsers(dest="cmd", required=True)
     ask = sub.add_parser(
-        "ask", parents=[common], help="a yes/no question about text; exit 0 = yes, 1 = no"
+        "ask", parents=[common], help="is a statement true of the text? exit 0 = yes, 1 = no"
     )
-    ask.add_argument("question", help="the yes/no question, phrased so yes is what you act on")
+    ask.add_argument("statement", metavar="STATEMENT",
+                     help="a statement about the text, phrased so true is what you act on")
     ask.add_argument("-t", "--text", help="text to judge (default or '-': stdin)")
     doubt = sub.add_parser(
         "doubt", parents=[common], help="is this claim doubtful? exit 0 = doubted, 1 = trusted"
@@ -126,15 +127,16 @@ def main() -> None:
     doubt.add_argument("claim", help="the claim to check, stated plainly")
     args = p.parse_args()
 
+    template, criteria = QUESTIONS[args.cmd]
     if args.cmd == "ask":
-        question = args.question
+        instructions = template.format(args.statement)
         text = sys.stdin.read() if args.text in (None, "-") else args.text
     else:  # the claim is the state; the fixed question makes P(yes) = P(doubtful)
-        question, text = DOUBT_QUESTION, args.claim
+        instructions, text = template, args.claim
     if not text.strip():
         die("jev: no text to judge")
 
-    ans = ask_noul(question, text)
+    ans = ask_noul(instructions, criteria, text)
     p_yes = ans["probabilities"]["yes"]
     if ans["confidence"] < args.confidence:
         verdict, code = "unsure", 2

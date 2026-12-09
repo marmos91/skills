@@ -9,17 +9,22 @@ The exit code is the decision. Source: `shared/jev/jev.py`.
 ## One call, step by step
 
 1. Read the input.
-   - `jev ask QUESTION -t TEXT`: the text comes from `-t`. Without `-t`, or with `-t -`, it comes from stdin.
-   - `jev doubt CLAIM`: the text is the claim. The question is fixed: `This claim is doubtful or likely false.`
+   - `jev ask STATEMENT -t TEXT`: the text comes from `-t`. Without `-t`, or with `-t -`, it comes from stdin.
+   - `jev doubt CLAIM`: the text is the claim. The question is fixed: `Is this claim doubtful or likely false?`
 2. Stop with exit `2` if the text is empty or only whitespace.
 3. Read the key from `~/.config/mimir/api-key` and the URL from `~/.config/mimir/base-url`. Stop with exit `2` if a file is missing.
 4. Send `POST {base-url}/systemone` with a `Bearer` token and this body:
 
    ```json
-   {"state": {"text": "<TEXT or CLAIM>"},
+   {"model": "cubbit/mimir-decide",
+    "state": "<TEXT or CLAIM>",
     "questions": {"q": {"type": "noul",
-                        "criteria": {"true": {"text": "<QUESTION>"}, "false": null}}}}
+                        "instructions": "Is this statement true of the text? <QUESTION>",
+                        "criteria": {"true": "the statement holds",
+                                     "false": "the statement does not hold"}}}}
    ```
+
+   `doubt` sends the claim as `state`, the instructions "Is this claim doubtful or likely false?", and the criteria `true`: "doubtful, wrong, or likely false", `false`: "correct and well established".
 
 5. Refuse redirects. A `30x` reply is an error. This keeps the key from following a redirect to another host.
 6. Wait at most 30 seconds. An HTTP error, timeout, unreachable host, or non-JSON body gives exit `2`.
@@ -29,7 +34,7 @@ The exit code is the decision. Source: `shared/jev/jev.py`.
 10. Print one line, or one JSON object with `--json`:
 
     ```json
-    {"verdict": "yes", "probabilities": {"yes": 0.9, "no": 0.1}, "confidence": 0.8}
+    {"verdict": "yes", "probabilities": {"yes": 0.9, "no": 0.1}, "confidence": 0.9}
     ```
 
 `ask` and `doubt` use the same decision rule and the same confidence gate.
@@ -52,11 +57,11 @@ Never read exit `2` as "no".
 1. Write the question so that "yes" is the answer you act on.
 2. Branch on exit `0` and `1` only. Treat `2` as "jev has no answer".
 3. Never send secrets: tokens, keys, credentials, `.env` contents. The text leaves the machine.
-4. `confidence` does not predict correctness. In the benchmark (148 labeled cases, 3 repeats) it was about 0.92 on "no" answers and 0.48 on "yes" answers, and it separated right from wrong answers no better than chance (AUC 0.53). The verdict was the same on every repeat. See `bench/jev/RESULTS.md`.
+4. `confidence` is the probability of the chosen side, so `--confidence MIN` gates on how one-sided the answer is. It has not been measured as a predictor of correctness since the 2026-12-09 rerun. On the older model it predicted correctness no better than chance (AUC 0.53). See `bench/jev/RESULTS.md`.
 
 ## How the skills use jev
 
-Only `repo-audit-fix` calls jev. `repo-audit` and `refute-root-cause` do not.
+`repo-audit-fix` (plan coverage), `pr-review` (settling split findings) and `pr-respond` (deciding and checking fixes) call jev. `repo-audit` and `refute-root-cause` do not.
 
 ### Where: the plan coverage check
 

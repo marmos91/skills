@@ -39,9 +39,9 @@
   <!-- 2 build -->
   <rect x="60" y="150" width="360" height="76" rx="6" class="jev"/>
   <text x="240" y="172" class="h c">Build request</text>
-  <text x="240" y="191" class="c">state.text = TEXT (doubt: the CLAIM)</text>
-  <text x="240" y="207" class="c">criteria.true.text = QUESTION (doubt: fixed</text>
-  <text x="240" y="221" class="c">question "This claim is doubtful or likely false.")</text>
+  <text x="240" y="191" class="c">model cubbit/mimir-decide, state = TEXT (doubt: CLAIM)</text>
+  <text x="240" y="207" class="c">instructions = "Is this statement true of the text? Q"</text>
+  <text x="240" y="221" class="c">(doubt: fixed question), criteria = when yes / when no</text>
 
   <!-- 3 SystemOne -->
   <rect x="60" y="256" width="360" height="76" rx="6" class="ext"/>

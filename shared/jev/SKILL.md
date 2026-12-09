@@ -23,29 +23,30 @@ sops-provisioned `~/.config/mimir/api-key` and `~/.config/mimir/base-url`
 ```sh
 # Ask about text from -t or stdin. Phrase the question so yes is what you act on.
 jev ask "The sky is blue." -t "A clear summer day at noon."
-# yes  (p_yes=100.0%, confidence=25.6%)                        exit 0
+# yes  (p_yes=89.3%, confidence=89.3%)                         exit 0
 git diff --name-only main | jev ask "Every changed path is under docs/."
-# no  (p_yes=0.0%, confidence=26.9%)                           exit 1
+# no  (p_yes=1.7%, confidence=98.3%)                           exit 1
 
 # Is a claim doubtful? The claim is judged on its own, without context.
 jev doubt "The Earth is flat."
-# doubted  (p_yes=100.0%, confidence=9.2%)                     exit 0
+# doubted  (p_yes=92.2%, confidence=92.2%)                     exit 0
 
 # Gate on confidence: below MIN the verdict is "unsure" and the exit is 2.
-jev ask "The service ran out of memory." -t "$LOGS" --confidence 0.9
-# unsure  (p_yes=100.0%, confidence=59.2%)                     exit 2
+jev ask "The service ran out of memory." -t "$LOGS" --confidence 0.99
+# unsure  (p_yes=93.4%, confidence=93.4%)                      exit 2
 
 # One JSON object for scripts that want the numbers.
 jev doubt "Water boils at 100 degrees Celsius at sea level." --json
-# {"verdict": "trusted", "probabilities": {"yes": 1.96e-17, "no": 1.0}, "confidence": 0.998}  (shortened)
+# {"verdict": "trusted", "probabilities": {"yes": 0.113, "no": 0.887}, "confidence": 0.887}  (shortened)
 ```
 
 ## Semantics
 
-- The answer is `P(yes)` plus `confidence`, the model's own calibration.
-  Both are in `[0, 1]`. The verdict is yes (`ask`) or doubted (`doubt`)
-  when `P(yes) >= 0.5`; `doubt` asks "This claim is doubtful or likely
-  false." about the claim.
+- The answer is `P(yes)` plus `confidence`, the probability of the chosen
+  side. Both are in `[0, 1]`. The verdict is yes (`ask`) or doubted (`doubt`)
+  when `P(yes) >= 0.5`; `doubt` asks "Is this claim doubtful or likely
+  false?" about the claim. `ask` takes a statement and asks whether it is
+  true of the text.
 - Exit codes are the same for both subcommands:
   `0` = yes / doubted, `1` = no / trusted, `2` = no answer. No answer means
   missing credentials, API down or timed out (30 s), a malformed response,
@@ -61,10 +62,9 @@ jev doubt "Water boils at 100 degrees Celsius at sea level." --json
 - A fast, calibrated yes/no about text you have (verify a claim, classify a
   log, gate a playbook step): use `jev ask` instead of asking a model and
   parsing its prose.
-- `confidence` does not predict whether the answer is right (it runs high on
-  "no" and low on "yes"), so a `--confidence` bar mostly drops right answers.
-  Wording the question well matters far more. Benchmark:
-  `bench/jev/RESULTS.md` in the skills repo.
+- `confidence` is the probability of the chosen side, so a `--confidence`
+  bar drops answers that are close to 50/50. Wording the question well
+  matters more. Benchmark: `bench/jev/RESULTS.md` in the skills repo.
 - Not for open-ended questions, code generation, or anything that needs prose.
 - Never send secrets (tokens, keys, credentials, `.env` contents): the text
   leaves the machine and goes to an external model API.

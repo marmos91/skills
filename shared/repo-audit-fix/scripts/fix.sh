@@ -43,8 +43,8 @@ DRY_RUN="${DRY_RUN:-0}"
 # jev (shared/jev): cheap calibrated yes/no checks. auto = use it when on PATH; off = never.
 JEV="${JEV:-auto}"
 # No gate by default: on the plan-coverage benchmark (bench/jev/RESULTS.md)
-# confidence does not predict correctness, and with the question below every
-# "no" was right at any bar while 0.5 dropped 6 of 27 caught gaps.
+# every "no" was right at any bar while 0.5 dropped 6 of 27 caught gaps.
+# What confidence means: docs/jev.md.
 JEV_CONFIDENCE="${JEV_CONFIDENCE:-0}"
 # Project context for every child. Generic default; override per project.
 REPO_CTX="${REPO_CTX:-Context: this repo documents its stack, layout and house rules in AGENTS.md (and README) — read it first and follow its conventions: branch/PR workflow, commit style, test and lint commands, code style. Prefer the smallest complete diff; small pure modules; no speculative flexibility.}"

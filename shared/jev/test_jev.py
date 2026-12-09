@@ -102,6 +102,12 @@ class JevCLI(unittest.TestCase):
         self.assertEqual(res.stdout, "")
         self.assertNotIn(KEY, res.stderr)
 
+    def test_ask_help_asks_for_a_statement(self):
+        # the request wraps the argument as "Is this statement true of the text? ..."
+        out = self.jev("ask", "--help").stdout
+        self.assertIn("STATEMENT", out)
+        self.assertNotIn("the yes/no question", out)
+
     def test_ask_request_on_the_wire(self):
         self.jev("ask", "Is it about pasta?", "-t", "A post about the weather.")
         [req] = self.server.requests
@@ -109,18 +115,22 @@ class JevCLI(unittest.TestCase):
         self.assertEqual(req["headers"]["Authorization"], f"Bearer {KEY}")
         self.assertEqual(req["headers"]["Content-Type"], "application/json")
         self.assertEqual(json.loads(req["body"]), {
-            "state": {"text": "A post about the weather."},
+            "model": "cubbit/mimir-decide",
+            "state": "A post about the weather.",
             "questions": {"q": {"type": "noul",
-                                "criteria": {"true": {"text": "Is it about pasta?"}, "false": None}}},
+                                "instructions": "Is this statement true of the text? Is it about pasta?",
+                                "criteria": {"true": "the statement holds",
+                                             "false": "the statement does not hold"}}},
         })
 
     def test_doubt_sends_the_claim_as_state_and_a_fixed_doubt_question(self):
         self.jev("doubt", "The Earth is flat.")
         [req] = self.server.requests
         q = json.loads(req["body"])
-        self.assertEqual(q["state"], {"text": "The Earth is flat."})
-        self.assertEqual(q["questions"]["q"]["criteria"]["true"]["text"],
-                         "This claim is doubtful or likely false.")
+        self.assertEqual(q["state"], "The Earth is flat.")
+        self.assertEqual(q["questions"]["q"]["instructions"], "Is this claim doubtful or likely false?")
+        self.assertEqual(q["questions"]["q"]["criteria"],
+                         {"true": "doubtful, wrong, or likely false", "false": "correct and well established"})
 
     def test_text_comes_from_flag_or_stdin(self):
         for args, stdin, sent in [
@@ -131,7 +141,7 @@ class JevCLI(unittest.TestCase):
             with self.subTest(args=args):
                 self.server.requests = []
                 self.assertEqual(self.jev("ask", "q?", *args, stdin=stdin).returncode, 0)
-                self.assertEqual(json.loads(self.server.requests[0]["body"])["state"]["text"], sent)
+                self.assertEqual(json.loads(self.server.requests[0]["body"])["state"], sent)
 
     def test_verdict_and_exit_code(self):
         for cmd, p_yes, verdict, code in [
