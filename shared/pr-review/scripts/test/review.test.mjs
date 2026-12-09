@@ -31,7 +31,7 @@ writeFileSync(hygOut, '{"findings": []}');
 process.env.PR_REVIEW_FAKE = hygOut;
 
 const REPO = "o/r", N = 5, ME = "marmos91";
-const S0 = "claude:opus", S1 = "auto:cubbit/mimir", S2 = "auto:cubbit/mimir-duo";
+const S0 = "claude:opus", S1 = "auto:cubbit/mimir", S2 = "auto:cubbit/mimir-slim";
 
 const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const commit = (dir, files, msg) => {
