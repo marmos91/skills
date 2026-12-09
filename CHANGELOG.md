@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0](https://github.com/marmos91/skills/compare/v0.8.0...v0.9.0) (2026-12-09)
+
+
+### Features
+
+* use Mimir Duo in place of Mimir Pro; Slim joins the council ([#118](https://github.com/marmos91/skills/issues/118)) ([89d8627](https://github.com/marmos91/skills/commit/89d862741b511c6bddf8f961746433ba6cd9cee7))
+
+
+### Bug Fixes
+
+* **jev:** send the documented Decisions API request ([#117](https://github.com/marmos91/skills/issues/117)) ([fd9f93d](https://github.com/marmos91/skills/commit/fd9f93d898c35bbebcd195bf0419d3074f0d2258))
+* **pr-review:** stop our marker keys from tripping the secret scan ([#119](https://github.com/marmos91/skills/issues/119)) ([511312e](https://github.com/marmos91/skills/commit/511312ec339a86231c52db1fa2a16a323b63678b))
+
 ## [0.8.0](https://github.com/marmos91/skills/compare/v0.7.0...v0.8.0) (2026-11-17)
 
 
