@@ -793,7 +793,7 @@ async function once(o, restart) {
   const p = place(fresh.map((x) => ({ file: x.file, line: x.line, body: `${noMarkup(x.body)}\n\n${marker(runId, f.headSha, inlineKey(x), x.fps.join(","), x.learns.join(","))}` })), hunks, permalink);
   const key = sha1(`review\0${runId}`);
   const body = bodyOf(p.body, key, clean.filter((x) => !offDiff(x)));
-  const scan = scanOutbound(body, { repo, own: [key, ...fresh.map(inlineKey)] });
+  const scan = scanOutbound(body, { repo, own: [key] });
   if (!scan.ok) {
     const st = prState(repoState, n);
     const tries = (st.summaryBlocked?.[f.headSha] ?? 0) + 1;
@@ -1004,8 +1004,7 @@ async function followUp(o, head, pst, answered) {
     const all = prior && [...(prior.items ?? []), ...items.map(({ q: { fingerprint: fp, finding: x } }) => ({ fp, severity: x.severity, file: x.file || null, line: x.line ?? null, status: "new", url: null, ...(x.done_when && { done_when: oneLine(x.done_when) }) }))];
     const state = prior && { ...prior, next: nextStep(counts, all, prior.ci), items: all };
     const body = [`Follow-up on the review of ${head}: points settled by the maintainer.`, p.body.length ? p.body.map((l) => `- ${l}`).join("\n") : "", summaryMarker(runId, head, key, counts, state)].filter(Boolean).join("\n\n");
-    const own = [key, ...items.map(({ q }) => inlineKeyOf(head, q.fingerprint, q.finding.file, q.finding.line))];
-    if (!scanOutbound(body, { repo, own }).ok) return { exit: 4, skipped: true, summary: "follow-up blocked by the secret scan" };
+    if (!scanOutbound(body, { repo, own: [key] }).ok) return { exit: 4, skipped: true, summary: "follow-up blocked by the secret scan" };
     if (!seen.has(key)) {
       if (await gh.pendingReview(repo, n)) return { exit: 0, skipped: true, summary: "skipped: you have a pending review on this PR; submit or delete it, then run again" };
       url = (await gh.postReview(repo, n, { commitOID: head, event: "COMMENT", body, threads: p.inline })).url;

@@ -16,7 +16,10 @@ import { prState, savePrState, stateRoot } from "./state.mjs";
 const CORRECT = "The last comment in this thread, by the other party, is correct about this code.";
 const NEW_ARG = "This reply adds a new argument or new evidence.";
 const family = (s) => `${s.harness}|${s.model.split("/")[0]}`;
-const threadData = (t) => prData(JSON.stringify(t.comments.map((c) => ({ author: c.author, body: c.body })), null, 2), "the PR and its commenters");
+// A thread's comments for a model or jev. Our own markers carry only ids, and gitleaks reads their key= hash as a secret,
+// which would hold every jev call on the thread: they are left out.
+export const commentsData = (t, label) => prData(JSON.stringify(t.comments.map((c) => ({ author: c.author, body: String(c.body ?? "").replace(/\n*<!-- pr-review [^\n<>]*-->/g, "") })), null, 2), label);
+const threadData = (t) => commentsData(t, "the PR and its commenters");
 const isSkip = (b) => b.replace(/[`\p{P}\s]/gu, "").toUpperCase() === "SKIP";
 
 /**

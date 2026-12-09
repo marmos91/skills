@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { scanOutbound } from "./secrets.mjs";
 import { prData } from "./prompts.mjs";
-import { linkFix } from "./reply.mjs";
+import { commentsData, linkFix } from "./reply.mjs";
 import { canDrive } from "./trust.mjs";
 import { prState, stateRoot, writeAtomic } from "./state.mjs";
 import { learn, parseMarker } from "./learnings.mjs";
@@ -46,8 +46,7 @@ export function gitReaders(git) {
 }
 
 const sha1 = (s) => createHash("sha1").update(s).digest("hex");
-// Our own markers carry only ids, and gitleaks reads their key= hash as a secret, which would hold every jev call: leave them out.
-export const threadText = (t) => prData(JSON.stringify(t.comments.map((c) => ({ author: c.author, body: String(c.body ?? "").replace(/\n*<!-- pr-review [^\n<>]*-->/g, "") })), null, 2), "the reviewers");
+export const threadText = (t) => commentsData(t, "the reviewers");
 
 // Own file, not state.json: the loop and pr-review rewrite state.json whole, under a lock pr-respond does not take.
 const file = (repo, n) => join(stateRoot(repo), "pr", String(n), "respond.json");
