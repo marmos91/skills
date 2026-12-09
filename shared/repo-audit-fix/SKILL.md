@@ -15,7 +15,7 @@ Companion to `repo-audit`. Consumes the audit's `epics.json` + `findings.json`
 ```
 research (mimir-slim, read-only)   → ground truth per finding; flags wrong findings; classifies test-vs-mechanical
         ↓
-architect plan (mimir-pro)         → code-architect implementation plan: files, design, minimal tests, sequencing
+architect plan (mimir-duo)         → code-architect implementation plan: files, design, minimal tests, sequencing
         ↓
 plan review (mimir)                → adversarial gate on the plan; revise loop (max 3 rounds)
         ↓
@@ -80,7 +80,7 @@ its own git worktree** so two agents never touch the same checkout.
 | `FIXROOT` | `/tmp/audit-fix-<repo>` | epic worktrees + state under `.fix/` |
 | `BASE_REF` | `origin/main` | branch base + gate diff range |
 | `SLIM_MODEL` | `cubbit/mimir-slim` | research scout (read-only) |
-| `PLAN_MODEL` | `cubbit/mimir-pro` | architect (read-only) |
+| `PLAN_MODEL` | `cubbit/mimir-duo` | architect (read-only) |
 | `REVIEW_MODEL` | `cubbit/mimir` | plan review + 3-lens gate |
 | `IMPL_MODEL` | `cubbit-headroom/mimir` | implement + revise (full tools) |
 | `CONCURRENCY` | 3 | parallel epics per wave |

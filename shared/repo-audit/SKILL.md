@@ -41,11 +41,11 @@ REPO=/path/to/repo WORKTREE=/tmp/repo-audit scripts/audit.sh all    # init recon
 # step by step
 scripts/audit.sh init        # detached worktree of $BASE_REF (default origin/main)
 scripts/audit.sh recon       # mimir-slim scout -> .audit/areas.json (lens x area matrix)
-scripts/audit.sh research    # mimir-pro web-research agent -> .audit/research.md (state of the art, competitors)
+scripts/audit.sh research    # mimir-duo web-research agent -> .audit/research.md (state of the art, competitors)
 scripts/audit.sh find       # parallel finders, one per (lens, area); skips completed ones
-scripts/audit.sh verify     # mimir-pro adversarial gate, batched
+scripts/audit.sh verify     # mimir-duo adversarial gate, batched
 scripts/audit.sh aggregate  # dedupe -> .audit/findings.json
-scripts/audit.sh roadmap    # mimir-pro clusters epics -> .audit/epics.json (seq/parallel deps)
+scripts/audit.sh roadmap    # mimir-duo clusters epics -> .audit/epics.json (seq/parallel deps)
 scripts/audit.sh report     # assembles the audit document
 scripts/audit.sh issues     # creates one GH issue per epic (run AFTER human review of epics.json)
 scripts/audit.sh status     # what is done / missing / failed
@@ -58,7 +58,7 @@ retries only the gaps.
 
 Config: `REPO`, `WORKTREE`, `BASE_REF`, `SCOUT_MODEL`, `FINDER_PROVIDER`, `FINDER_MODEL`,
 `PRO_MODEL`, `AUDIT_LENSES`, `CONCURRENCY`, `FINDINGS_CAP`, `TIMEOUT`, `VERIFY_BATCH`.
-Models default to the mimir family (scout=slim, finder=headroom, verify/roadmap=pro).
+Models default to the mimir family (scout=slim, finder=headroom, verify/roadmap=duo).
 
 ## Resumability (the contract)
 

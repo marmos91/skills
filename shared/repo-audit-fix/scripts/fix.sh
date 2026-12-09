@@ -3,7 +3,7 @@
 #
 # Per-epic pipeline (model roles):
 #   research   → SLIM model (mimir-slim)   read-only scout: ground truth per finding
-#   plan       → PLAN model (mimir-pro)    code-architect implementation plan
+#   plan       → PLAN model (mimir-duo)    code-architect implementation plan
 #   planreview → REVIEW model (mimir)     adversarial plan gate; revise loop
 #   implement  → IMPL model (mimir)       writes code + minimal tests in an epic worktree
 #   gate       → scripts/review-lens.sh   3 lenses (adversarial, correctness, simplification)
@@ -28,7 +28,7 @@ FIXROOT="${FIXROOT:-/tmp/audit-fix-$REPO}"
 STATE="$FIXROOT/.fix"
 BASE_REF="${BASE_REF:-origin/main}"
 SLIM_PROVIDER="${SLIM_PROVIDER:-cubbit}";         SLIM_MODEL="${SLIM_MODEL:-cubbit/mimir-slim}";  SLIM_THINKING="${SLIM_THINKING:-medium}"
-PLAN_PROVIDER="${PLAN_PROVIDER:-cubbit}";         PLAN_MODEL="${PLAN_MODEL:-cubbit/mimir-pro}";   PLAN_THINKING="${PLAN_THINKING:-high}"
+PLAN_PROVIDER="${PLAN_PROVIDER:-cubbit}";         PLAN_MODEL="${PLAN_MODEL:-cubbit/mimir-duo}";   PLAN_THINKING="${PLAN_THINKING:-high}"
 REVIEW_PROVIDER="${REVIEW_PROVIDER:-cubbit}";     REVIEW_MODEL="${REVIEW_MODEL:-cubbit/mimir}";   REVIEW_THINKING="${REVIEW_THINKING:-high}"
 IMPL_PROVIDER="${IMPL_PROVIDER:-cubbit-headroom}"; IMPL_MODEL="${IMPL_MODEL:-cubbit/mimir}";     IMPL_THINKING="${IMPL_THINKING:-high}"
 CONCURRENCY="${CONCURRENCY:-3}"

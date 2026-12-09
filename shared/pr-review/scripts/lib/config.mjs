@@ -36,13 +36,15 @@ export const EFFORT_AUTO_DEFAULTS = {
   high_lines: 1000,
 };
 
-// Measured on larger PRs at medium effort: mimir needs up to 60 turns and 25 minutes, mimir-pro up to 25 minutes.
+// Measured on larger PRs at medium effort: mimir needs up to 60 turns and 25 minutes, mimir-pro (now Duo) up to 25 minutes.
+// No Duo seat: on 2026-12-09 it hit the turn cap in 5 of 5 review children (40 and 60 turns); a dropped seat never approves.
+// Slim takes the third seat at high (it rejects medium).
 const seat = (harness, model, thinking, max_turns = 40, timeout_minutes = 15) => ({ harness, model, thinking, max_turns, timeout_minutes });
 
 export const DEFAULTS = {
   effort: "auto",
   effort_auto: EFFORT_AUTO_DEFAULTS,
-  seats: [seat("claude", "opus", "high"), seat("auto", "cubbit/mimir", "medium", 60, 25), seat("auto", "cubbit/mimir-pro", "medium", 40, 25)],
+  seats: [seat("claude", "opus", "high"), seat("auto", "cubbit/mimir", "medium", 60, 25), seat("auto", "cubbit/mimir-slim", "high")],
   round1: "per-seat",
   lenses: Object.fromEntries(LENSES.map((l) => [l, { enabled: true }])),
   judge: { harness: "claude", model: "opus", thinking: "high" },
@@ -294,6 +296,9 @@ function assignIds(list, where) {
 /** A seat's identity (voters, tally, dropped seats, run.json). Seats built outside loadConfig fall back to harness:model. */
 export const seatId = (s) => s.id ?? `${s.harness}:${s.model}`;
 
+// Slim rejects medium; Mimir's own manifest sends high for it. Applied to every level a Slim child gets.
+const slimLevel = (s, t) => (t === "medium" && /(^|\/)mimir-slim$/.test(s.model) ? "high" : t);
+
 const STAGE_KEY = { round1: "round1", round2: "vote", vote: "vote", merge: "merge" };
 
 /**
@@ -303,10 +308,10 @@ const STAGE_KEY = { round1: "round1", round2: "vote", vote: "vote", merge: "merg
  */
 export const withLimits = (config, s, lens, stage) => ({
   ...s,
-  thinking: STAGE_KEY[stage]
+  thinking: slimLevel(s, STAGE_KEY[stage]
     ? s.thinking_by_stage?.[STAGE_KEY[stage]] ?? (stage === "round1" ? config.lenses[lens]?.thinking_by_stage?.round1 : undefined)
       ?? (s.harness !== "claude" && s.model.startsWith("cubbit/") && STAGE_KEY[stage] !== "round1" ? "off" : s.thinking)
-    : s.thinking,
+    : s.thinking),
   max_turns: s.max_turns ?? config.lenses[lens]?.max_turns ?? config.review.max_turns,
   timeout_minutes: s.timeout_minutes ?? config.review.timeout_minutes,
 });
@@ -339,7 +344,7 @@ export function applyEffort(config, effort) {
   const p = PROFILES[effort];
   const cap = (t) => (p.cap && RANK.indexOf(t) > RANK.indexOf(p.cap) ? p.cap : t);
   const capStages = (t) => t && Object.fromEntries(Object.entries(t).map(([k, v]) => [k, cap(v)]));
-  const capSeat = (s) => ({ ...s, thinking: cap(s.thinking), ...(s.thinking_by_stage && { thinking_by_stage: capStages(s.thinking_by_stage) }) });
+  const capSeat = (s) => ({ ...s, thinking: slimLevel(s, cap(s.thinking)), ...(s.thinking_by_stage && { thinking_by_stage: capStages(s.thinking_by_stage) }) });
   const c = structuredClone(config);
   c.seats = c.seats.slice(0, p.n).map(capSeat);
   c.judge = capSeat(c.judge);

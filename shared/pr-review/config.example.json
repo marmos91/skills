@@ -3,18 +3,18 @@
   "seats": [
     { "harness": "claude", "model": "opus",             "thinking": "high",   "max_turns": 40, "timeout_minutes": 15 },
     { "harness": "auto",   "model": "cubbit/mimir",     "thinking": "medium", "max_turns": 60, "timeout_minutes": 25 },
-    { "harness": "auto",   "model": "cubbit/mimir-pro", "thinking": "medium", "max_turns": 40, "timeout_minutes": 25 }
+    { "harness": "auto",   "model": "cubbit/mimir-slim", "thinking": "high",   "max_turns": 40, "timeout_minutes": 15 }
   ],
   // "per-seat" = 1 child per seat runs all its lenses; "per-lens" = 1 child per seat and lens.
   // The effort level overrides this: low and medium run per-seat, high and max per-lens.
   "round1": "per-seat",
   // Per-lens override. A lens with "seats" uses only those seats. A lens needs 2 or more seats.
   // Your own lens: a file ~/.config/pr-review/lenses/<name>.md. Set "<name>" here like a built-in lens.
-  // Option, a stronger security panel: "security": { "seats": [{ "harness": "claude", "model": "claude-fable-5-1", "thinking": "max" }, { "harness": "pi", "model": "cubbit/mimir-pro", "thinking": "high" }] }
+  // Option, a stronger security panel: "security": { "seats": [{ "harness": "claude", "model": "claude-fable-5-1", "thinking": "max" }, { "harness": "pi", "model": "cubbit/mimir", "thinking": "high" }] }
   "lenses": {
     "security": { "seats": [
       { "harness": "claude", "model": "opus",             "thinking": "max" },
-      { "harness": "pi",     "model": "cubbit/mimir-pro", "thinking": "high" }
+      { "harness": "pi",     "model": "cubbit/mimir",     "thinking": "high" }
     ]}
   },
   // Clusters findings and writes the final review text.

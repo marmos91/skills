@@ -106,7 +106,7 @@ Other steps: `init recon research find verify aggregate roadmap report issues st
 | `FINDINGS_CAP` | `12` | Maximum findings per lens and area |
 | `TIMEOUT` | `2400` | Seconds per child |
 | `REPO_CTX` | read `AGENTS.md` | One-line project context for every child |
-| `SCOUT_MODEL`, `FINDER_MODEL`, `PRO_MODEL` | `cubbit/mimir-slim`, `cubbit/mimir`, `cubbit/mimir-pro` | Model routes |
+| `SCOUT_MODEL`, `FINDER_MODEL`, `PRO_MODEL` | `cubbit/mimir-slim`, `cubbit/mimir`, `cubbit/mimir-duo` | Model routes |
 | `DRY_RUN` | `0` | `1` = `issues` prints, does not create |
 
 ### repo-audit-fix

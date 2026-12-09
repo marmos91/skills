@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadConfig, applyEffort, lowerEffort, plannedChildren, pickEffort, globMatch, LENSES, seatId } from "../lib/config.mjs";
+import { loadConfig, applyEffort, lowerEffort, plannedChildren, pickEffort, globMatch, LENSES, seatId, withLimits } from "../lib/config.mjs";
 
 function loadConfigWith(obj, repoText) {
   const p = join(mkdtempSync(join(tmpdir(), "prr-")), "c.json");
@@ -14,7 +14,7 @@ function loadConfigWith(obj, repoText) {
 const fable = { harness: "claude", model: "claude-fable-5-1", thinking: "max" };
 const lensCfg = () => {
   const c = loadConfig({});
-  c.lenses.security.seats = [fable, { harness: "pi", model: "cubbit/mimir-pro", thinking: "high" }];
+  c.lenses.security.seats = [fable, { harness: "pi", model: "cubbit/mimir-duo", thinking: "high" }];
   return c;
 };
 
@@ -41,8 +41,26 @@ test("high: per-lens, cap high; a configured 'medium' seat stays medium", () => 
   base.seats[0].thinking = "xhigh";
   const c = applyEffort(base, "high");
   assert.equal(c.round1, "per-lens");
-  assert.deepEqual(c.seats.map((s) => s.thinking), ["high", "medium", "medium"]);
+  assert.deepEqual(c.seats.map((s) => s.thinking), ["high", "medium", "high"]);
   assert.equal(c.post.maxFindings, 20);
+});
+
+test("Slim never gets medium, which it rejects: the cap or a configured medium becomes high", () => {
+  const slim = (c) => c.seats.find((s) => s.model === "cubbit/mimir-slim").thinking;
+  assert.equal(slim(applyEffort(loadConfig({}), "medium")), "high");
+  assert.equal(slim(applyEffort(loadConfig({}), "high")), "high");
+  const base = loadConfig({});
+  base.seats[2].thinking = "medium";
+  assert.equal(slim(applyEffort(base, "max")), "high");
+  // a seat or lens thinking_by_stage of medium reaches the child as high too
+  const staged = loadConfig({});
+  staged.seats[2].thinking_by_stage = { vote: "medium" };
+  staged.lenses.correctness.thinking_by_stage = { round1: "medium" };
+  const s = staged.seats[2];
+  assert.equal(withLimits(staged, s, "correctness", "vote").thinking, "high");
+  assert.equal(withLimits(staged, { ...s, thinking_by_stage: undefined }, "correctness", "round1").thinking, "high");
+  // other seats keep medium
+  assert.equal(applyEffort(loadConfig({}), "medium").seats[1].thinking, "medium");
 });
 
 test("max: no cap, all seats, no finding limit", () => {

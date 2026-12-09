@@ -963,7 +963,7 @@ decider and `round1` belong to you.
   "seats": [
     { "harness": "claude", "model": "opus",             "thinking": "high",   "max_turns": 40, "timeout_minutes": 15 },
     { "harness": "auto",   "model": "cubbit/mimir",     "thinking": "medium", "max_turns": 60, "timeout_minutes": 25 },
-    { "harness": "auto",   "model": "cubbit/mimir-pro", "thinking": "medium", "max_turns": 40, "timeout_minutes": 25 }
+    { "harness": "auto",   "model": "cubbit/mimir-slim", "thinking": "high",   "max_turns": 40, "timeout_minutes": 15 }
   ],
   "round1": "per-seat",
   // Per-lens override: this lens uses only these seats, in its own children.
@@ -971,7 +971,7 @@ decider and `round1` belong to you.
   "lenses": {
     "security": { "seats": [
       { "harness": "claude", "model": "opus",             "thinking": "max" },
-      { "harness": "pi",     "model": "cubbit/mimir-pro", "thinking": "high" }
+      { "harness": "pi",     "model": "cubbit/mimir",     "thinking": "high" }
     ]},
     "architecture": { "enabled": false }
   },
@@ -1143,6 +1143,13 @@ at `medium` one round 1 took 21 minutes. On larger PRs at `medium`, mimir
 needed up to 60 turns and 25 minutes, and mimir-pro timed out at 15 minutes on
 most PRs. The default council therefore gives mimir `max_turns: 60` and
 `timeout_minutes: 25`, and mimir-pro `max_turns: 40` and `timeout_minutes: 25`.
+These runs predate Mimir Duo (`cubbit/mimir-duo`), which replaced mimir-pro on
+2026-12-09 on a different model; `cubbit/mimir-pro` is now an alias of Duo.
+Duo is not a default seat. On 2026-12-09 it hit the turn cap in 5 of 5 review
+children on two small PRs: 40 turns in 3 to 14 minutes, and 58 calls in 22
+minutes with a 60-turn cap. `cubbit/mimir-slim` takes the third seat at
+`high`. Slim rejects `medium`, so the effort cap gives it `high` in its place,
+as Mimir's own model list does.
 A seat that hits a cap is dropped (the review then never approves).
 
 ## pr-respond

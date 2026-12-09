@@ -16,7 +16,7 @@ const tmp = (text) => {
 test("defaults match spec §5", () => {
   const c = loadConfig({});
   assert.deepEqual(c.seats.map((s) => [seatId(s), s.thinking, s.max_turns, s.timeout_minutes]), [
-    ["claude:opus", "high", 40, 15], ["auto:cubbit/mimir", "medium", 60, 25], ["auto:cubbit/mimir-pro", "medium", 40, 25],
+    ["claude:opus", "high", 40, 15], ["auto:cubbit/mimir", "medium", 60, 25], ["auto:cubbit/mimir-slim", "high", 40, 15],
   ]);
   // #92: the example shows the same limits
   const ex = loadConfig({ userPath: fileURLToPath(example) });
@@ -170,7 +170,7 @@ test("thinking_by_stage: seat, then lens, then the default (cubbit seats think o
   const c0 = loadConfig({ userPath: tmp(JSON.stringify({
     seats: [
       { harness: "claude", model: "opus", thinking: "high" },
-      { harness: "auto", model: "cubbit/mimir-pro", thinking: "high" },
+      { harness: "auto", model: "cubbit/mimir-duo", thinking: "high" },
       { harness: "pi", model: "cubbit/mimir", thinking: "high", thinking_by_stage: { vote: "low", round1: "max" } },
     ],
     lenses: { security: { enabled: true, thinking_by_stage: { round1: "xhigh" } } },
