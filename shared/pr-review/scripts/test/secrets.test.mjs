@@ -142,6 +142,16 @@ test("real gitleaks flags a random token and passes clean text", { skip: !hasGit
   assert.deepEqual(scanOutbound("Looks fine, but check GH_TOKEN handling."), { ok: true, hits: [] });
 });
 
+test("our own pr-review markers never hit, a secret next to one still does", { skip: !hasGitleaks && "gitleaks not on PATH" }, () => {
+  // a key= hash that gitleaks flagged as generic-api-key (PR 117, 2026-12-09); split so this file does not hit
+  const sha = "c62abe6206815e833542cc90769f313c0ff89fee", key = "9b8efb45e90ef074" + "03fe5aad318ca760518054b7";
+  const mark = `<!-- pr-review run=${sha}-1796838410598 sha=${sha} key=${key} must=0 questions=0 gaps=0 -->`;
+  assert.deepEqual(scanOutbound(`Nothing blocks.\n\n${mark}`), { ok: true, hits: [] });
+  const fix = `<!-- pr-review sha=${sha} key=${key} -->`;
+  assert.deepEqual(scanOutbound(`Fixed.\n\n${fix}`), { ok: true, hits: [] });
+  assert.equal(scanOutbound(`${mark}\nleaked ghp_${r("a", 36)}`).ok, false);
+});
+
 function withConfig(t, files) {
   const dir = mkdtempSync(join(tmpdir(), "ss-"));
   for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), typeof text === "function" ? text(dir) : text);
